@@ -7,7 +7,7 @@ Developed using LLM assistance - honestly it did pretty much all the work.
 
 For silly reasons the native web API's for this stuff are unavailable on data URI's so the hashes are done in JavaScript.
 
-<img width="1915" height="1075" alt="screenshot" src="https://github.com/user-attachments/assets/33a6c292-d8ab-4c37-88f9-cab64a14c3a1" />
+<img width="60%" alt="screenshot 1" src="https://github.com/user-attachments/assets/33a6c292-d8ab-4c37-88f9-cab64a14c3a1" /><img width="30%" alt="screenshot 2" src="https://github.com/user-attachments/assets/a5c961e3-7299-4d0e-a0d3-ecca833a8d5c" />
 
 ## data URI version
 
