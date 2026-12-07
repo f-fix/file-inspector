@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hex dump viewer</title>
+<style>
+  body { font-family: monospace; margin: 16px; background: #111; color: #eee; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  button { padding: 6px 12px; font-family: monospace; cursor: pointer; }
+  textarea { width: 100%; height: 75vh; font-family: monospace; font-size: 13px; background: #1a1a1a; color: #ddd; border: 1px solid #444; padding: 10px; box-sizing: border-box; }
+  #status { color: #9cf; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <input type="file" id="file input">
+  <button type="button" id="copy btn">copy full dump</button>
+  <span id="status">choose a file</span>
+</div>
+<textarea id="dump output" readonly placeholder="hex dump appears here..."></textarea>
+<script>
+const fileInput = document.getElementById("file input");
+const copyBtn = document.getElementById("copy btn");
+const statusEl = document.getElementById("status");
+const dumpEl = document.getElementById("dump output");
+
+function makeHexDump(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const lines = [];
+  for (let i = 0; i < bytes.length; i += 16) {
+    const offset = i.toString(16).padStart(8, "0");
+    const hexParts = [];
+    let ascii = "";
+    for (let j = 0; j < 16; j++) {
+      if (i + j < bytes.length) {
+        const b = bytes[i + j];
+        hexParts.push(b.toString(16).padStart(2, "0"));
+        ascii += (b >= 32 && b <= 126) ? String.fromCharCode(b) : ".";
+      } else {
+        hexParts.push("  ");
+        ascii += " ";
+      }
+      if (j === 7) hexParts.push("");
+    }
+    lines.push(`${offset}  ${hexParts.join(" ")}  |${ascii}|`);
+  }
+  return lines.join("\n");
+}
+
+fileInput.addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  statusEl.textContent = `reading ${file.name} (${file.size} bytes)...`;
+  const buf = await file.arrayBuffer();
+  dumpEl.value = makeHexDump(buf);
+  statusEl.textContent = `${file.name} - ${file.size} bytes`;
+});
+
+copyBtn.addEventListener("click", async () => {
+  if (!dumpEl.value) return;
+  try {
+    await navigator.clipboard.writeText(dumpEl.value);
+    statusEl.textContent = "copied full dump to clipboard";
+  } catch {
+    dumpEl.select();
+    document.execCommand("copy");
+    statusEl.textContent = "selected and copied dump";
+  }
+});
+</script>
+</body>
+</html>
