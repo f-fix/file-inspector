@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Intel HEX Converter</title>
+<style>
+  body { font-family: monospace; margin: 20px; background: #1e1e1e; color: #d4d4d4; }
+  button, input { font-family: monospace; margin-right: 10px; padding: 6px 12px; }
+  textarea { width: 100%; height: 75vh; margin-top: 15px; background: #111; color: #0f0; border: 1px solid #444; padding: 10px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+  <input type="file" id="file">
+  <button id="copy">Copy to Clipboard</button>
+  <span id="status"></span>
+  <textarea id="out" readonly placeholder="Intel HEX output will appear here..."></textarea>
+<script>
+function hex(n, len) {
+  return n.toString(16).toUpperCase().padStart(len, '0');
+}
+
+function record(len, addr, type, data) {
+  let sum = len + (addr >> 8) + (addr & 0xff) + type;
+  let line = ':' + hex(len, 2) + hex(addr, 4) + hex(type, 2);
+  for (let i = 0; i < data.length; i++) {
+    sum += data[i];
+    line += hex(data[i], 2);
+  }
+  const csum = ((~sum + 1) & 0xff);
+  return line + hex(csum, 2);
+}
+
+function toIntelHex(bytes) {
+  const lines = [];
+  let upper = -1;
+  for (let offset = 0; offset < bytes.length; offset += 16) {
+    const curUpper = (offset >>> 16) & 0xffff;
+    if (curUpper !== upper) {
+      upper = curUpper;
+      lines.push(record(2, 0, 0x04, [(upper >> 8) & 0xff, upper & 0xff]));
+    }
+    const chunk = bytes.subarray(offset, offset + 16);
+    lines.push(record(chunk.length, offset & 0xffff, 0x00, chunk));
+  }
+  lines.push(':00000001FF');
+  return lines.join('\n');
+}
+
+document.getElementById('file').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const status = document.getElementById('status');
+  status.textContent = 'Converting...';
+  const buf = await f.arrayBuffer();
+  document.getElementById('out').value = toIntelHex(new Uint8Array(buf));
+  status.textContent = f.name + ' (' + buf.byteLength + ' bytes)';
+});
+
+document.getElementById('copy').addEventListener('click', async () => {
+  const out = document.getElementById('out');
+  if (!out.value) return;
+  if (navigator.clipboard) {
+    await navigator.clipboard.writeText(out.value);
+  } else {
+    out.select();
+    document.execCommand('copy');
+  }
+  document.getElementById('status').textContent = 'Copied!';
+});
+</script>
+</body>
+</html>
